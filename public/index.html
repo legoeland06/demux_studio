@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demucs Studio — Séparation audio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="ambient a1"></div>
+  <div class="ambient a2"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#top">
+      <div class="brand-mark">D</div>
+      <div class="brand-text">
+        <h1>Demucs <span>Studio</span></h1>
+        <p>Séparation audio · MCP local :4050</p>
+      </div>
+    </a>
+    <nav class="nav">
+      <a href="#separer">Séparer</a>
+      <a href="#jobs">Jobs</a>
+      <a href="#bibliotheque">Bibliothèque</a>
+      <a href="#mcp">MCP</a>
+    </nav>
+    <div class="topbar-right">
+      <span id="engineBadge" class="pill muted"><i class="dot"></i> Moteur…</span>
+    </div>
+  </header>
+
+  <main class="layout" id="top">
+
+    <section id="separer" class="card hero">
+      <div class="hero-head">
+        <div>
+          <h2>Nouvelle séparation</h2>
+          <p class="muted">Déposez un morceau ou indiquez son chemin. Demucs isole voix, batterie, basse, guitare…</p>
+        </div>
+        <span class="chip" id="deviceChip">…</span>
+      </div>
+
+      <div class="hero-grid">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Déposer un fichier audio">
+          <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg" hidden />
+          <div class="dz-icon">♫</div>
+          <div class="dz-text">
+            <strong>Glissez un fichier audio ici</strong>
+            <span>ou <button class="link" id="browseBtn" type="button">parcourir</button> — WAV, MP3, FLAC, M4A, OGG</span>
+          </div>
+          <div id="uploadProgress" class="dz-progress" hidden>
+            <div class="bar"><i></i></div>
+            <span id="uploadLabel">Transfert…</span>
+          </div>
+        </div>
+
+        <div class="pathbox">
+          <label for="localPath">Ou chemin local sur la machine</label>
+          <div class="row">
+            <input id="localPath" type="text" placeholder="/home/legoeland/Téléchargements/morceau.wav" spellcheck="false" />
+            <button id="probeBtn" class="btn ghost" type="button">Sonder</button>
+          </div>
+          <div id="probeInfo" class="probe muted"></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Modèle</span>
+          <select id="model"></select>
+          <small id="modelDesc" class="muted"></small>
+        </label>
+
+        <div class="field">
+          <span>Type de séparation</span>
+          <div class="segmented" id="modeSeg">
+            <button type="button" data-mode="full" class="active">Complète</button>
+            <button type="button" data-mode="two">2 pistes</button>
+          </div>
+        </div>
+
+        <div class="field" id="stemField" hidden>
+          <span>Piste à isoler</span>
+          <div class="chips" id="stemChips">
+            <button type="button" data-stem="vocals" class="active">Voix</button>
+            <button type="button" data-stem="drums">Batterie</button>
+            <button type="button" data-stem="bass">Basse</button>
+            <button type="button" data-stem="other">Autre</button>
+            <button type="button" data-stem="guitar">Guitare</button>
+            <button type="button" data-stem="piano">Piano</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Format de sortie</span>
+          <div class="chips" id="formatChips">
+            <button type="button" data-fmt="wav" class="active">WAV</button>
+            <button type="button" data-fmt="mp3">MP3</button>
+            <button type="button" data-fmt="flac">FLAC</button>
+          </div>
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary>Options avancées</summary>
+        <div class="adv-grid">
+          <label class="field"><span>Appareil</span>
+            <select id="device"><option value="cpu">CPU</option><option value="cuda">CUDA</option><option value="mps">MPS</option></select>
+          </label>
+          <label class="field"><span>Shifts (qualité)</span><input id="shifts" type="number" min="0" max="10" placeholder="0" /></label>
+          <label class="field"><span>Overlap</span><input id="overlap" type="number" min="0" max="0.99" step="0.05" placeholder="0.25" /></label>
+          <label class="field"><span>Segment (s)</span><input id="segment" type="number" min="1" placeholder="auto" /></label>
+          <label class="field"><span>Jobs parallèles</span><input id="jobs" type="number" min="1" placeholder="auto" /></label>
+          <label class="field"><span>Bitrate MP3 (kbps)</span><input id="mp3Bitrate" type="number" min="64" max="320" placeholder="320" /></label>
+        </div>
+      </details>
+
+      <div class="hero-actions">
+        <button id="launchBtn" class="btn primary" type="button"><span class="spark">✦</span> Lancer la séparation</button>
+        <span id="launchHint" class="muted"></span>
+      </div>
+    </section>
+
+    <section id="jobs" class="card">
+      <div class="section-head">
+        <h2>Jobs</h2>
+        <span class="muted" id="jobsCount"></span>
+      </div>
+      <div id="jobsList" class="jobs">
+        <div class="empty">Aucun job pour l'instant.</div>
+      </div>
+    </section>
+
+    <section id="bibliotheque" class="card">
+      <div class="section-head">
+        <h2>Bibliothèque</h2>
+        <button id="refreshBtn" class="btn ghost small" type="button">↻ Rafraîchir</button>
+      </div>
+      <div id="library" class="library">
+        <div class="empty">Aucune sortie dans /home/legoeland/demucs_out.</div>
+      </div>
+    </section>
+
+    <section id="mcp" class="card">
+      <div class="section-head">
+        <h2>Serveur MCP</h2>
+        <span class="pill ok"><i class="dot"></i> Streamable HTTP</span>
+      </div>
+      <div class="mcp-grid">
+        <div class="mcp-url">
+          <code id="mcpUrl">http://127.0.0.1:4050/mcp</code>
+          <button class="btn ghost small" id="copyMcp" type="button">Copier</button>
+        </div>
+        <p class="muted">Mêmes 13 outils que le serveur stdio d'OpenClaw. Le transport stdio reste actif en parallèle.</p>
+        <div class="tools" id="toolsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Demucs Studio · port 4050 · <a href="/health" target="_blank">/health</a> · <a href="/mcp" target="_blank">/mcp</a></span>
+  </footer>
+
+  <div id="injectModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="injectTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="injectTitle">Injecter dans une piste chordZIC</h3>
+          <p class="muted small" id="injectSource"></p>
+        </div>
+        <button class="icon-btn" id="injectClose" type="button" title="Fermer">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field"><span>Projet chordZIC</span><select id="injectProject"></select></label>
+        <label class="field"><span>Piste cible</span><select id="injectTrack"></select></label>
+        <label class="field" id="injectNewNameRow" hidden><span>Nom de la nouvelle piste</span><input id="injectNewName" type="text" /></label>
+        <label class="field"><span>Position dans la timeline (beats)</span><input id="injectPos" type="number" min="0" step="1" value="0" /></label>
+        <div id="injectInfo" class="inject-info muted small"></div>
+      </div>
+      <div class="modal-actions">
+        <span id="injectStatus" class="muted small"></span>
+        <button class="btn ghost" id="injectCancel" type="button">Annuler</button>
+        <button class="btn primary" id="injectGo" type="button">Injecter la piste</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
